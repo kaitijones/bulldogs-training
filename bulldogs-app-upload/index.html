@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#5D1725">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bulldogs">
+<meta name="apple-mobile-web-app-title" content="Bulldog Strength">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Bulldogs Training</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Bulldog Strength</title>
 <style>
 :root{--m:#5D1725;--m2:#7a2234;--bg:#f6f4f4;--card:#fff;--ink:#1c1c1c;--mut:#6b6b6b;--line:#e7e2e2;--ok:#1f8a4c}
 *{box-sizing:border-box}
@@ -63,10 +63,22 @@ table.sets input{width:70px;padding:9px 6px;border:1px solid var(--line);border-
 .pill.g{background:#e3f4ea;color:var(--ok)}.pill.r{background:#fbe9e9;color:#b3261e}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none}
 .hidden{display:none}
+.sset{border-left:5px solid var(--c);background:var(--t);border-radius:14px;padding:10px 10px 4px;margin:14px 0}
+.sset .block{margin:2px 4px 10px;color:var(--c);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sset .lab{background:var(--c);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;letter-spacing:0}
+.sset .ex{border-color:color-mix(in srgb,var(--c) 30%,#fff)}
+.badge{flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:var(--c);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.tag{display:inline-block;border-radius:20px;padding:2px 8px;font-size:12px;font-weight:600;background:#f1e9ea;color:var(--m);margin-left:6px}
+.tag.off{background:#eee;color:#777}
+.ath{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.ath input{width:22px;height:22px;accent-color:var(--m);flex:0 0 auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2 label{font-size:13px;color:var(--mut)}
+select,input[type=date]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;margin-top:4px}
 </style>
 </head>
 <body>
-<header><button id="back" class="hidden">‹ Back</button><h1 id="title">Bulldogs Training</h1><button id="menu" class="hidden">Coach</button></header>
+<header><button id="back" class="hidden">‹ Back</button><h1 id="title">Bulldog Strength</h1><button id="menu" class="hidden">Coach</button></header>
 <main id="app"><div class="card muted">Loading…</div></main>
 <div id="foot" class="foot hidden"></div>
 <div id="toast" class="toast"></div>
@@ -76,7 +88,7 @@ table.sets input{width:70px;padding:9px 6px;border:1px solid var(--line);border-
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
 const app = $('#app');
-let DATA = null, EX = null, ME = null, PROFILE = null, LOGS = [], DONE = [], stack = [];
+let SET = {programs:{}}, MYPROGS = new Set(), DATA = null, EX = null, ME = null, PROFILE = null, LOGS = [], DONE = [], stack = [];
 
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -88,7 +100,7 @@ function go(fn){stack.push(fn);fn()}
 async function loadData(){
   const {data,error}=await sb.from('app_data').select('key,value');
   if(error){app.innerHTML='<div class="card">Could not load workouts. Check your connection and reload.</div>';throw error}
-  const m={};(data||[]).forEach(r=>m[r.key]=r.value);DATA=m.programs||{programs:[]};EX=m.exercises||{};
+  const m={};(data||[]).forEach(r=>m[r.key]=r.value);DATA=m.programs||{programs:[]};EX=m.exercises||{};SET=m.settings||{programs:{}};if(!SET.programs)SET.programs={};
 }
 async function loadMine(){
   const uid=ME.id;
@@ -97,7 +109,15 @@ async function loadMine(){
     sb.from('completions').select('*').eq('user_id',uid).order('completed_at',{ascending:false})
   ]);
   LOGS=l.data||[];DONE=c.data||[];
+  const {data:a}=await sb.from('assignments').select('program_id').eq('user_id',uid);
+  MYPROGS=new Set((a||[]).map(x=>String(x.program_id)));
 }
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pset(pid){return Object.assign({who:'assigned',from:'',until:''},SET.programs[pid]||{})}
+function inWindow(st){const t=todayStr();return (!st.from||st.from<=t)&&(!st.until||t<=st.until)}
+function canSee(p){const st=pset(p.id);return st.who!=='hidden'&&inWindow(st)&&(st.who==='everyone'||MYPROGS.has(String(p.id)))}
+function statusText(p){const st=pset(p.id);if(st.who==='hidden')return 'Hidden';let t=st.who==='everyone'?'Everyone':'Assigned only';if(st.from||st.until)t+=` · ${st.from||'now'} to ${st.until||'no end'}`;if(!inWindow(st))t+=' · not showing today';return t}
+async function saveSettings(){const {error}=await sb.from('app_data').upsert({key:'settings',value:SET,updated_at:new Date().toISOString()});if(error){toast('Could not save');throw error}toast('Saved')}
 
 // ---------- AUTH ----------
 async function start(){
@@ -111,14 +131,14 @@ async function start(){
   if(!PROFILE.full_name) return nameView();
   await loadMine();
   $('#menu').classList.toggle('hidden',PROFILE.role!=='coach');
-  if(!DATA.programs.length) return PROFILE.role==='coach'?go(importView):(setHeader('Bulldogs Training'),app.innerHTML='<div class="card">No workouts posted yet. Check back soon.</div>');
+  if(!DATA.programs.length) return PROFILE.role==='coach'?go(importView):(setHeader('Bulldog Strength'),app.innerHTML='<div class="card">No workouts posted yet. Check back soon.</div>');
   home();
 }
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!ME)start()});
 const LOGIN_DOMAIN='bulldogs.example.com'; // usernames become username@bulldogs.example.com
 function toEmail(u){u=u.trim().toLowerCase().replace(/\s+/g,'');return u.includes('@')?u:u+'@'+LOGIN_DOMAIN}
 function loginView(){
-  setHeader('Bulldogs Training');foot();
+  setHeader('Bulldog Strength');foot();
   app.innerHTML=`<div class="card"><h2 style="margin-top:0">Sign in</h2>
   <p class="muted">Use the username and password Coach Kaiti gave you.</p>
   <input id="em" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -144,11 +164,13 @@ function nameView(){
 
 // ---------- ATHLETE ----------
 function home(){
-  stack=[home];setHeader('Bulldogs Training',false);foot();
+  stack=[home];setHeader('Bulldog Strength',false);foot();
   const last=DONE[0];
   app.innerHTML=`<div class="muted" style="margin:0 2px 12px">Hi ${esc(PROFILE.full_name.split(' ')[0])}${last?` · last workout ${new Date(last.completed_at).toLocaleDateString()}`:''}</div>`+
-  DATA.programs.map(p=>{const n=p.workouts.length;const d=new Set(DONE.filter(c=>c.program_id===p.id).map(c=>c.workout_id)).size;
-    return `<div class="card prog" data-p="${p.id}"><h3>${esc(p.name)}</h3><div class="muted">${p.weeks} weeks · ${n} workouts${d?` · ${d} done`:''}</div></div>`}).join('')+
+  (()=>{const coach=PROFILE.role==='coach';const list=coach?DATA.programs:DATA.programs.filter(canSee);
+   if(!list.length)return '<div class="card">Coach Kaiti hasn\'t assigned you a program yet. Check back soon.</div>';
+   return list.map(p=>{const n=p.workouts.length;const d=new Set(DONE.filter(c=>c.program_id===p.id).map(c=>c.workout_id)).size;
+    return `<div class="card prog" data-p="${p.id}"><h3>${esc(p.name)}</h3><div class="muted">${p.weeks} weeks · ${n} workouts${d?` · ${d} done`:''}</div>${coach?`<div style="margin-top:6px"><span class="tag ${canSee(p)||pset(p.id).who==='assigned'&&inWindow(pset(p.id))?'':'off'}">${esc(statusText(p))}</span></div>`:''}</div>`}).join('')})()+
   `<button class="btn sec" id="out" style="margin-top:20px">Sign out</button>`;
   app.querySelectorAll('.prog').forEach(e=>e.onclick=()=>go(()=>programView(e.dataset.p)));
   $('#out').onclick=async()=>{await sb.auth.signOut();location.reload()};
@@ -190,6 +212,10 @@ function vidHtml(key,big){
   return '';
 }
 let SESSION={};
+function mmss(x){x=+x||0;const m=Math.floor(x/60),s=x%60;return m?m+':'+String(s).padStart(2,'0'):':'+String(s).padStart(2,'0')}
+const BCOL={A:['#1f8a4c','#eaf6ef'],B:['#1f63b8','#e9f0fa'],C:['#d9731a','#fdf1e6'],D:['#7a3fb0','#f3ecfa'],E:['#0f8a8a','#e6f5f5'],F:['#c2306f','#fbe9f1'],G:['#8a6d1f','#f7f2e3'],H:['#3d4f9e','#eceef8']};
+function blockLetter(n){const m=String(n||'').match(/^\s*(?:block|superset|circuit)\s+([A-H])\b/i);return m?m[1].toUpperCase():''}
+function blockColor(n,i){const L=blockLetter(n);if(L)return BCOL[L];const t=String(n||'').toLowerCase();if(/shoulder/.test(t))return BCOL.C;if(/body ?weight|strength/.test(t))return BCOL.D;if(/core|finisher/.test(t))return BCOL.F;if(/conditioning/.test(t))return ['#b3261e','#fdeceb'];return ['#6b6b6b','#f2f1f1']}
 function workoutView(pid,wid){
   const p=DATA.programs.find(x=>x.id===pid);const w=p.workouts.find(x=>x.id===wid);
   setHeader(`W${w.week} D${w.day} · ${w.name}`,true);
@@ -198,19 +224,21 @@ function workoutView(pid,wid){
   if(w.desc) h+=`<div class="card desc">${esc(w.desc)}</div>`;
   if(w.intro) h+=`<div class="card"><div style="font-weight:600;margin-bottom:8px">Coach intro</div><div class="vid wide"><video src="${w.intro}" controls playsinline preload="none" poster="${w.introImg||''}"></video></div></div>`;
   w.blocks.forEach((b,bi)=>{
-    if(b.name) h+=`<div class="block">${esc(b.name)}${b.rounds>1?` · ${b.rounds} rounds`:''}${b.rest?` · ${b.rest>=60?(b.rest/60)+' min':b.rest+' sec'} rest`:''}</div>`;
-    else h+=`<div style="height:10px"></div>`;
+    const col=blockColor(b.name,bi);const L=blockLetter(b.name);const multi=b.ex.length>1;
+    h+=!b.name?`<div style="margin:14px 0">`:`<div class="sset" style="--c:${col[0]};--t:${col[1]}"><div class="block"><span class="lab">${esc(b.name)}</span><span>${/conditioning/i.test(b.name)?[b.rounds>1?b.rounds+' sets':'',b.rest&&b.rounds>1?mmss(b.rest)+' rest between sets':''].filter(Boolean).join(' · '):[multi?(L?'Superset':'Circuit'):'',b.rounds>1?b.rounds+' rounds':'',b.rest?(b.rest>=60?(b.rest/60)+' min':b.rest+' sec')+' rest':''].filter(Boolean).join(' · ')}</span></div>`;
+    if(!b.name&&b.rounds>1)h+=`<div class="block">${b.rounds} rounds</div>`;
     b.ex.forEach((e,ei)=>{
       const id=`e${bi}_${ei}`;const ex=EX[e.key]||{};
       const tgt=e.sets[0]&&e.sets[0].u==='reps'?e.sets[0].v:null;
-      const sg=(tgt!=null||e.w)?suggest(e.key,tgt,e.w):null;
+      const sg=!e.iv&&(tgt!=null||e.w)?suggest(e.key,tgt,e.w):null;
       const loaded=!!ex.start||!!e.w||LOGS.some(l=>l.exercise_key===e.key&&l.weight!=null);
-      h+=`<div class="ex" id="${id}" data-k="${esc(e.key)}"><div class="exh"><div style="flex:1"><div class="n">${esc(e.name)}</div><div class="p">${rx(e.sets)}${e.rest?` · rest ${e.rest>=60?(e.rest/60)+' min':e.rest+' sec'}`:''}</div>${sg?`<span class="chip">${esc(sg.txt)}</span>`:''}</div><span class="muted">▸</span></div>
-      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${ex.cue?`<div class="cue">${esc(ex.cue)}</div>`:''}
-      <table class="sets"><tr><th>Set</th><th>Target</th>${loaded?'<th>Weight</th>':''}<th>${e.sets[0]&&e.sets[0].u!=='reps'?'Done':'Reps'}</th><th></th></tr>
-      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${rx([s])}${e.uni?' ea':''}</td>${loaded?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}<td>${s.u==='reps'?`<input inputmode="numeric" class="r" value="${s.v}">`:''}</td><td><button class="sbtn">✓</button></td></tr>`).join('')}
+      h+=`<div class="ex" id="${id}" data-k="${esc(e.key)}"><div class="exh">${L?`<span class="badge">${L}${multi?ei+1:''}</span>`:''}<div style="flex:1"><div class="n">${esc(e.name)}</div><div class="p">${e.iv?`${e.iv.sets} set${e.iv.sets>1?'s':''}${e.iv.setRest&&e.iv.sets>1?` · ${mmss(e.iv.setRest)} rest between`:''}`:rx(e.sets)}${e.rest?` · rest ${e.rest>=60?(e.rest/60)+' min':e.rest+' sec'}`:''}</div>${sg?`<span class="chip">${esc(sg.txt)}</span>`:''}${e.iv&&e.iv.equip?`<span class="chip" style="background:#eee;color:#333">${esc(e.iv.equip)}</span> `:''}${e.iv&&e.iv.ws?`<span class="chip">Suggested: ${esc(e.iv.wv)} ${esc(e.iv.ws)}${e.iv.rest?` · ${esc(e.iv.rv)} ${esc(e.iv.rs)}`:''}</span>`:''}</div><span class="muted">▸</span></div>
+      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${e.desc?`<div class="cue">${esc(e.desc)}</div>`:''}${ex.cue&&!e.iv?`<div class="cue">${esc(ex.cue)}</div>`:''}
+      <table class="sets"><tr><th>Set</th><th>Target</th>${loaded&&!e.iv?'<th>Weight</th>':''}${e.iv?'':`<th>${e.sets[0]&&e.sets[0].u!=='reps'?'Done':'Reps'}</th>`}<th></th></tr>
+      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${e.iv?`${e.iv.reps} x ${mmss(e.iv.work)}${e.iv.rest?' / '+mmss(e.iv.rest):''}`:rx([s])+(e.uni?' ea':'')}</td>${loaded&&!e.iv?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}${e.iv?'':`<td>${s.u==='reps'?`<input inputmode="numeric" class="r" value="${s.v}">`:''}</td>`}<td><button class="sbtn">✓</button></td></tr>`).join('')}
       </table></div></div>`;
     });
+    h+='</div>';
   });
   app.innerHTML=h;
   app.querySelectorAll('.ex').forEach(el=>{
@@ -226,7 +254,7 @@ function workoutView(pid,wid){
         ev.stopPropagation();const btn=ev.currentTarget;
         const [bi,ei]=el.id.slice(1).split('_').map(Number);const e=w.blocks[bi].ex[ei];const si=+tr.dataset.si;const s=e.sets[si];
         const wt=tr.querySelector('.w');const rp=tr.querySelector('.r');
-        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:null};
+        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:(e.iv?e.iv.reps:null)};
         btn.disabled=true;
         const {data,error}=await sb.from('set_logs').insert(row).select().single();
         btn.disabled=false;
@@ -256,9 +284,33 @@ async function coachView(){
   app.innerHTML=`<div class="card"><div class="muted">Athletes: ${rows.length} · Workouts logged this week: ${rows.reduce((a,r)=>a+r.wk,0)}</div></div>
   <div class="card" style="padding:4px 10px"><table class="tbl"><tr><th>Athlete</th><th>This week</th><th>Total</th><th>Last workout</th></tr>
   ${rows.map(r=>`<tr class="click" data-u="${r.p.id}"><td><b>${esc(r.p.full_name||'(no name yet)')}</b></td><td><span class="pill ${r.wk?'g':'r'}">${r.wk}</span></td><td>${r.c.length}</td><td class="muted">${r.last?new Date(r.last.completed_at).toLocaleDateString()+'<br>'+esc(r.last.workout_name||''):'—'}</td></tr>`).join('')}
-  </table></div><p class="muted">Add athletes in Supabase: Authentication › Users › Add user › Create new user (username@bulldogs.example.com).</p><button class="btn sec" id="imp">Update workouts</button>`;
+  </table></div><p class="muted">Add athletes in Supabase: Authentication › Users › Add user › Create new user (username@bulldogs.example.com).</p><button class="btn" id="pa">Programs &amp; assignments</button><div style="height:10px"></div><button class="btn sec" id="imp">Update workouts</button>`;
+  $('#pa').onclick=()=>go(programsAdmin);
   $('#imp').onclick=()=>go(importView);
   app.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>go(()=>athleteView(tr.dataset.u)));
+}
+async function programsAdmin(){
+  setHeader('Programs',true);foot();app.innerHTML='<div class="card muted">Loading…</div>';
+  const [{data:profs},{data:asg,error}]=await Promise.all([sb.from('profiles').select('id,full_name,role').order('full_name'),sb.from('assignments').select('user_id,program_id')]);
+  if(error){app.innerHTML='<div class="card">Assignments aren\'t set up in the database yet. Ask Claude to run the assignments setup.</div>';return}
+  const aths=(profs||[]).filter(p=>p.role==='athlete');
+  const has=new Set((asg||[]).map(a=>a.user_id+'|'+a.program_id));
+  app.innerHTML='<p class="muted" style="margin:0 2px 12px">Athletes only see programs set to <b>Everyone</b>, or set to <b>Assigned only</b> with their name checked. Dates are optional: outside them the program disappears for athletes.</p>'+
+  DATA.programs.map(p=>{const st=pset(p.id);const pid=esc(p.id);const n=aths.filter(a=>has.has(a.id+'|'+p.id)).length;
+   return `<div class="card" data-p="${pid}"><h3 style="margin:0 0 8px;font-size:17px">${esc(p.name)}</h3>
+   <label class="muted">Who sees it</label><select class="who"><option value="assigned" ${st.who==='assigned'?'selected':''}>Assigned athletes only</option><option value="everyone" ${st.who==='everyone'?'selected':''}>Everyone</option><option value="hidden" ${st.who==='hidden'?'selected':''}>Hidden (nobody)</option></select>
+   <div class="grid2" style="margin-top:10px"><div><label>Show from</label><input type="date" class="from" value="${esc(st.from)}"></div><div><label>Show until</label><input type="date" class="until" value="${esc(st.until)}"></div></div>
+   <details style="margin-top:12px" ${st.who==='assigned'?'':''}><summary style="cursor:pointer;font-weight:600;color:var(--m);padding:6px 0">Assigned athletes (<span class="cnt">${n}</span>)</summary>
+   ${aths.length?`<div class="ath" style="font-weight:600"><input type="checkbox" class="all" aria-label="Select all"> Select all</div>`+aths.map(a=>`<label class="ath"><input type="checkbox" class="a" data-u="${esc(a.id)}" ${has.has(a.id+'|'+p.id)?'checked':''}> ${esc(a.full_name||'(no name yet)')}</label>`).join(''):'<p class="muted">Athletes appear here after their first sign-in.</p>'}
+   </details></div>`}).join('');
+  app.querySelectorAll('.card[data-p]').forEach(card=>{
+    const pid=card.dataset.p;const upd=async()=>{SET.programs[pid]={who:card.querySelector('.who').value,from:card.querySelector('.from').value,until:card.querySelector('.until').value};await saveSettings()};
+    card.querySelectorAll('.who,.from,.until').forEach(e=>e.onchange=upd);
+    const setOne=async(cb)=>{const u=cb.dataset.u;const q=cb.checked?sb.from('assignments').insert({user_id:u,program_id:pid}):sb.from('assignments').delete().eq('user_id',u).eq('program_id',pid);const {error}=await q;if(error&&!/duplicate/i.test(error.message)){cb.checked=!cb.checked;toast('Could not save');return false}return true};
+    const recount=()=>card.querySelector('.cnt').textContent=card.querySelectorAll('.a:checked').length;
+    card.querySelectorAll('.a').forEach(cb=>cb.onchange=async()=>{await setOne(cb);recount();toast('Saved')});
+    const all=card.querySelector('.all');if(all)all.onchange=async()=>{for(const cb of card.querySelectorAll('.a'))if(cb.checked!==all.checked){cb.checked=all.checked;await setOne(cb)}recount();toast('Saved')};
+  });
 }
 async function athleteView(uid){
   app.innerHTML='<div class="card muted">Loading…</div>';
@@ -266,12 +318,15 @@ async function athleteView(uid){
   setHeader(p.full_name||'Athlete',true);
   const byW={};(logs||[]).forEach(l=>{const k=l.logged_at.slice(0,10)+'|'+l.workout_id;(byW[k]=byW[k]||[]).push(l)});
   const byEx={};(logs||[]).forEach(l=>{(byEx[l.exercise_name||l.exercise_key]=byEx[l.exercise_name||l.exercise_key]||[]).push(l)});
-  let h=`<div class="card"><b>${(comps||[]).length}</b> workouts completed${comps&&comps[0]?` · last on ${new Date(comps[0].completed_at).toLocaleDateString()}`:''}</div>`;
+  const {data:asg}=await sb.from('assignments').select('program_id').eq('user_id',uid);const mine=new Set((asg||[]).map(a=>String(a.program_id)));
+  let h=`<div class="block">Programs</div><div class="card" style="padding:4px 12px" id="apr">${DATA.programs.map(pr=>`<label class="ath"><input type="checkbox" data-p="${esc(pr.id)}" ${mine.has(String(pr.id))?'checked':''}> ${esc(pr.name)}${pset(pr.id).who!=='assigned'?`<span class="tag off">${esc(statusText(pr))}</span>`:''}</label>`).join('')}</div>`;
+  h+=`<div class="card"><b>${(comps||[]).length}</b> workouts completed${comps&&comps[0]?` · last on ${new Date(comps[0].completed_at).toLocaleDateString()}`:''}</div>`;
   h+=`<div class="block">Completed workouts</div><div class="card" style="padding:4px 10px"><table class="tbl">${(comps||[]).map(c=>{const k=c.completed_at.slice(0,10)+'|'+c.workout_id;const sets=byW[k]||[];
     return `<tr><td>${new Date(c.completed_at).toLocaleDateString()}</td><td><b>${esc(c.workout_name||c.workout_id)}</b><div class="muted">${summarize(sets)}</div></td></tr>`}).join('')||'<tr><td class="muted">No workouts yet</td></tr>'}</table></div>`;
   h+=`<div class="block">Weights by exercise</div><div class="card" style="padding:4px 10px"><table class="tbl">${Object.entries(byEx).filter(([n,a])=>a.some(l=>l.weight!=null)).map(([n,a])=>{const days={};a.forEach(l=>{const d=l.logged_at.slice(0,10);(days[d]=days[d]||[]).push(l)});
     return `<tr><td><b>${esc(n)}</b><div class="muted">${Object.entries(days).slice(0,6).map(([d,s])=>`${d.slice(5)}: ${s.sort((x,y)=>x.set_index-y.set_index).map(l=>(l.weight??'BW')+'x'+(l.reps??'-')).join(', ')}`).join('<br>')}</div></td></tr>`}).join('')||'<tr><td class="muted">No weights logged yet</td></tr>'}</table></div>`;
   app.innerHTML=h;
+  app.querySelectorAll('#apr input').forEach(cb=>cb.onchange=async()=>{const pid=cb.dataset.p;const {error}=cb.checked?await sb.from('assignments').insert({user_id:uid,program_id:pid}):await sb.from('assignments').delete().eq('user_id',uid).eq('program_id',pid);if(error&&!/duplicate/i.test(error.message)){cb.checked=!cb.checked;toast('Could not save')}else toast('Saved')});
 }
 function importView(){
   setHeader('Update workouts',true);foot();
