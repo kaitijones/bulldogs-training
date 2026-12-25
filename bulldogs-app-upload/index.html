@@ -252,6 +252,13 @@ function workoutView(pid,wid){
     el.querySelectorAll('tr[data-si]').forEach(tr=>{
       tr.querySelector('.sbtn').onclick=async(ev)=>{
         ev.stopPropagation();const btn=ev.currentTarget;
+        if(btn.classList.contains('done')){
+          btn.disabled=true;const lid=btn.dataset.lid;
+          const {error}=lid?await sb.from('set_logs').delete().eq('id',lid):{error:null};
+          btn.disabled=false;
+          if(error){toast('Could not undo. Check your connection.');return}
+          LOGS=LOGS.filter(l=>String(l.id)!==String(lid));btn.classList.remove('done');delete btn.dataset.lid;return;
+        }
         const [bi,ei]=el.id.slice(1).split('_').map(Number);const e=w.blocks[bi].ex[ei];const si=+tr.dataset.si;const s=e.sets[si];
         const wt=tr.querySelector('.w');const rp=tr.querySelector('.r');
         const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:(e.iv?e.iv.reps:null)};
@@ -259,7 +266,7 @@ function workoutView(pid,wid){
         const {data,error}=await sb.from('set_logs').insert(row).select().single();
         btn.disabled=false;
         if(error){toast('Could not save. Check your connection.');return}
-        LOGS.unshift(data);btn.classList.add('done');
+        LOGS.unshift(data);btn.classList.add('done');btn.dataset.lid=data.id;
         if(wt){const nxt=tr.nextElementSibling&&tr.nextElementSibling.querySelector('.w');if(nxt&&nxt.value==='')nxt.value=wt.value}
       };
     });
