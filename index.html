@@ -63,6 +63,10 @@ table.sets input{width:70px;padding:9px 6px;border:1px solid var(--line);border-
 .pill.g{background:#e3f4ea;color:var(--ok)}.pill.r{background:#fbe9e9;color:#b3261e}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none}
 .hidden{display:none}
+img.sheet{width:100%;border-radius:10px;border:1px solid var(--line);margin-bottom:10px;cursor:zoom-in;background:#fff}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;overflow:auto;display:none;-webkit-overflow-scrolling:touch}
+#zoom img{width:200%;max-width:none;display:block;background:#fff}
+#zoom button{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:51;background:#fff;color:#000;border:0;border-radius:20px;padding:9px 16px;font-size:16px;font-weight:600}
 .sset{border-left:5px solid var(--c);background:var(--t);border-radius:14px;padding:10px 10px 4px;margin:14px 0}
 .sset .block{margin:2px 4px 10px;color:var(--c);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sset .lab{background:var(--c);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;letter-spacing:0}
@@ -88,7 +92,8 @@ select,input[type=date]{width:100%;padding:11px;border:1px solid var(--line);bor
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
 const app = $('#app');
-let SET = {programs:{}}, MYPROGS = new Set(), DATA = null, EX = null, ME = null, PROFILE = null, LOGS = [], DONE = [], stack = [];
+document.addEventListener('click',ev=>{const im=ev.target.closest&&ev.target.closest('img.sheet');if(!im)return;ev.stopPropagation();let z=document.getElementById('zoom');if(!z){z=document.createElement('div');z.id='zoom';z.innerHTML='<button>Close</button><img alt="Yoga sheet">';document.body.appendChild(z);z.querySelector('button').onclick=()=>z.style.display='none'}z.querySelector('img').src=im.src;z.style.display='block';z.scrollTo(0,0)});
+let SHEETS = {}, SET = {programs:{}}, MYPROGS = new Set(), DATA = null, EX = null, ME = null, PROFILE = null, LOGS = [], DONE = [], stack = [];
 
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -100,7 +105,7 @@ function go(fn){stack.push(fn);fn()}
 async function loadData(){
   const {data,error}=await sb.from('app_data').select('key,value');
   if(error){app.innerHTML='<div class="card">Could not load workouts. Check your connection and reload.</div>';throw error}
-  const m={};(data||[]).forEach(r=>m[r.key]=r.value);DATA=m.programs||{programs:[]};EX=m.exercises||{};SET=m.settings||{programs:{}};if(!SET.programs)SET.programs={};
+  const m={};(data||[]).forEach(r=>m[r.key]=r.value);DATA=m.programs||{programs:[]};EX=m.exercises||{};SET=m.settings||{programs:{}};SHEETS=m.sheets||{};if(!SET.programs)SET.programs={};
 }
 async function loadMine(){
   const uid=ME.id;
@@ -192,17 +197,32 @@ function rx(sets){
   const f=s=>s.u==='sec'?(s.v>=60?Math.round(s.v/60)+' min':':'+String(s.v).padStart(2,'0')):s.u==='min'?s.v+' min':s.u==='meters'?s.v+'m':(s.mode==='range'&&s.max?s.v+'-'+s.max:s.v)+(s.mode==='minimum'?'+':'');
   const a=sets.map(f);return a.every(x=>x===a[0])?(a.length>1?a.length+' x '+a[0]:a[0]):a.join(', ');
 }
+function incFor(key){const n=String(key).toLowerCase();
+  if(/squat|lunge|rdl|deadlift|step|split|bridge|thrust|calf|leg|glute|hinge|carry|sled|swing/.test(n))return 5;return 2.5}
 function suggest(key,target,pw){
-  const ex=EX[key]||{};const inc=ex.inc||5;
+  const inc=incFor(key);const t=parseInt(target)||0;
   const hist=LOGS.filter(l=>l.exercise_key===key&&l.weight!=null);
-  if(!hist.length){if(pw)return {txt:`Suggested ${Math.max(5,pw-5)}-${pw+5}#`,w:null};return ex.start?{txt:`Suggested ${ex.start[0]}-${ex.start[1]}#`,w:null}:null}
+  if(!hist.length){const ex=EX[key]||{};if(pw)return {txt:`Suggested ${Math.max(5,pw-5)}-${pw+5}#`,w:null};return ex.start?{txt:`Suggested ${ex.start[0]}-${ex.start[1]}#`,w:null}:null}
   const lastTime=hist[0].logged_at.slice(0,10),lastWid=hist[0].workout_id;
   const sess=hist.filter(l=>l.workout_id===lastWid&&l.logged_at.slice(0,10)===lastTime);
   const w=Math.max(...sess.map(l=>+l.weight));
-  const hitAll=sess.every(l=>(l.reps??0)>=(parseInt(l.target)||0));
-  const low=sess.some(l=>(l.reps??0)<(parseInt(l.target)||0)-2);
-  let nw=w,why='same as last time';
-  if(hitAll){nw=w+inc;why=`+${inc} from last time`}else if(low){nw=Math.max(0,w-inc);why=`-${inc}, own every rep`}
+  const lastT=Math.max(...sess.map(l=>parseInt(l.target)||0));
+  const top=l=>{const m=String(l.target||'').match(/-(\d+)/);return m?+m[1]:null};
+  if(sess.some(l=>top(l))){
+    const hitTop=sess.every(l=>(l.reps??0)>=(top(l)||parseInt(l.target)||0));
+    const lowBig=sess.some(l=>(l.reps??0)<(parseInt(l.target)||0)-2);
+    const hitBottom=sess.every(l=>(l.reps??0)>=(parseInt(l.target)||0));
+    if(hitTop)return {txt:`Try ${w+inc}# (hit the top of the range, +${inc})`,w:w+inc};
+    if(lowBig)return {txt:`Try ${Math.max(0,w-inc)}# (-${inc}, own every rep)`,w:Math.max(0,w-inc)};
+    return {txt:`Try ${w}# (${hitBottom?'same weight, aim for the top of the range':'same weight, hit the range'})`,w};
+  }
+  const missedBig=sess.some(l=>(l.reps??0)<(parseInt(l.target)||0)-2);
+  const missed=sess.some(l=>(l.reps??0)<(parseInt(l.target)||0));
+  let nw=w,why;
+  if(missedBig){nw=Math.max(0,w-inc);why=`-${inc}, own every rep`}
+  else if(missed){why='same as last time, hit every rep'}
+  else if(t>lastT){why=`same weight, more reps today`}
+  else {nw=w+inc;why=`+${inc} from last time`}
   return {txt:`Try ${nw}# (${why})`,w:nw};
 }
 function vidHtml(key,big){
@@ -233,9 +253,9 @@ function workoutView(pid,wid){
       const sg=!e.iv&&(tgt!=null||e.w)?suggest(e.key,tgt,e.w):null;
       const loaded=!!ex.start||!!e.w||LOGS.some(l=>l.exercise_key===e.key&&l.weight!=null);
       h+=`<div class="ex" id="${id}" data-k="${esc(e.key)}"><div class="exh">${L?`<span class="badge">${L}${multi?ei+1:''}</span>`:''}<div style="flex:1"><div class="n">${esc(e.name)}</div><div class="p">${e.iv?`${e.iv.sets} set${e.iv.sets>1?'s':''}${e.iv.setRest&&e.iv.sets>1?` · ${mmss(e.iv.setRest)} rest between`:''}`:rx(e.sets)}${e.rest?` · rest ${e.rest>=60?(e.rest/60)+' min':e.rest+' sec'}`:''}</div>${sg?`<span class="chip">${esc(sg.txt)}</span>`:''}${e.iv&&e.iv.equip?`<span class="chip" style="background:#eee;color:#333">${esc(e.iv.equip)}</span> `:''}${e.iv&&e.iv.ws?`<span class="chip">Suggested: ${esc(e.iv.wv)} ${esc(e.iv.ws)}${e.iv.rest?` · ${esc(e.iv.rv)} ${esc(e.iv.rs)}`:''}</span>`:''}</div><span class="muted">▸</span></div>
-      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${e.desc?`<div class="cue">${esc(e.desc)}</div>`:''}${ex.cue&&!e.iv?`<div class="cue">${esc(ex.cue)}</div>`:''}
+      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${e.sheet&&SHEETS[e.sheet]?`<img class="sheet" src="${SHEETS[e.sheet]}" alt="Yoga sheet">`:''}${e.desc?`<div class="cue">${esc(e.desc)}</div>`:''}${ex.cue&&!e.iv?`<div class="cue">${esc(ex.cue)}</div>`:''}
       <table class="sets"><tr><th>Set</th><th>Target</th>${loaded&&!e.iv?'<th>Weight</th>':''}${e.iv?'':`<th>${e.sets[0]&&e.sets[0].u!=='reps'?'Done':'Reps'}</th>`}<th></th></tr>
-      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${e.iv?`${e.iv.reps} x ${mmss(e.iv.work)}${e.iv.rest?' / '+mmss(e.iv.rest):''}`:rx([s])+(e.uni?' ea':'')}</td>${loaded&&!e.iv?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}${e.iv?'':`<td>${s.u==='reps'?`<input inputmode="numeric" class="r" value="${s.v}">`:''}</td>`}<td><button class="sbtn">✓</button></td></tr>`).join('')}
+      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${e.iv?`${e.iv.reps} x ${mmss(e.iv.work)}${e.iv.rest?' / '+mmss(e.iv.rest):''}`:rx([s])+(e.uni?' ea':'')}</td>${loaded&&!e.iv?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}${e.iv?'':`<td>${s.u==='reps'?`<input inputmode="numeric" class="r" ${s.mode==='range'&&s.max?`value="" placeholder="${s.v}-${s.max}"`:`value="${s.v}"`}>`:''}</td>`}<td><button class="sbtn">✓</button></td></tr>`).join('')}
       </table></div></div>`;
     });
     h+='</div>';
@@ -264,7 +284,7 @@ function workoutView(pid,wid){
         }
         const [bi,ei]=el.id.slice(1).split('_').map(Number);const e=w.blocks[bi].ex[ei];const si=+tr.dataset.si;const s=e.sets[si];
         const wt=tr.querySelector('.w');const rp=tr.querySelector('.r');
-        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:(e.iv?e.iv.reps:null)};
+        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v)+(s.mode==='range'&&s.max?'-'+s.max:''),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:(e.iv?e.iv.reps:(s.u==='reps'?s.v:null))};
         btn.disabled=true;
         const {data,error}=await sb.from('set_logs').insert(row).select().single();
         btn.disabled=false;
@@ -344,7 +364,7 @@ function importView(){
   $('#f').onchange=async ev=>{
     const file=ev.target.files[0];if(!file)return;$('#m').textContent='Uploading…';
     try{const j=JSON.parse(await file.text());if(!j.programs||!j.exercises)throw new Error('wrong file');
-      const {error}=await sb.from('app_data').upsert([{key:'programs',value:j.programs,updated_at:new Date().toISOString()},{key:'exercises',value:j.exercises,updated_at:new Date().toISOString()}]);
+      const rows=[{key:'programs',value:j.programs,updated_at:new Date().toISOString()},{key:'exercises',value:j.exercises,updated_at:new Date().toISOString()}];if(j.sheets)rows.push({key:'sheets',value:j.sheets,updated_at:new Date().toISOString()});const {error}=await sb.from('app_data').upsert(rows);
       if(error)throw error;await loadData();$('#m').textContent='Done! '+DATA.programs.length+' programs loaded.';
     }catch(e){$('#m').textContent='Could not load that file: '+(e.message||e)}
   };
