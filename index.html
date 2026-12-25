@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#5D1725">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Bulldogs">
+<meta name="apple-mobile-web-app-title" content="Bulldog Strength">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Bulldogs Training</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Bulldog Strength</title>
 <style>
 :root{--m:#5D1725;--m2:#7a2234;--bg:#f6f4f4;--card:#fff;--ink:#1c1c1c;--mut:#6b6b6b;--line:#e7e2e2;--ok:#1f8a4c}
 *{box-sizing:border-box}
@@ -78,7 +78,7 @@ select,input[type=date]{width:100%;padding:11px;border:1px solid var(--line);bor
 </style>
 </head>
 <body>
-<header><button id="back" class="hidden">‹ Back</button><h1 id="title">Bulldogs Training</h1><button id="menu" class="hidden">Coach</button></header>
+<header><button id="back" class="hidden">‹ Back</button><h1 id="title">Bulldog Strength</h1><button id="menu" class="hidden">Coach</button></header>
 <main id="app"><div class="card muted">Loading…</div></main>
 <div id="foot" class="foot hidden"></div>
 <div id="toast" class="toast"></div>
@@ -131,14 +131,14 @@ async function start(){
   if(!PROFILE.full_name) return nameView();
   await loadMine();
   $('#menu').classList.toggle('hidden',PROFILE.role!=='coach');
-  if(!DATA.programs.length) return PROFILE.role==='coach'?go(importView):(setHeader('Bulldogs Training'),app.innerHTML='<div class="card">No workouts posted yet. Check back soon.</div>');
+  if(!DATA.programs.length) return PROFILE.role==='coach'?go(importView):(setHeader('Bulldog Strength'),app.innerHTML='<div class="card">No workouts posted yet. Check back soon.</div>');
   home();
 }
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!ME)start()});
 const LOGIN_DOMAIN='bulldogs.example.com'; // usernames become username@bulldogs.example.com
 function toEmail(u){u=u.trim().toLowerCase().replace(/\s+/g,'');return u.includes('@')?u:u+'@'+LOGIN_DOMAIN}
 function loginView(){
-  setHeader('Bulldogs Training');foot();
+  setHeader('Bulldog Strength');foot();
   app.innerHTML=`<div class="card"><h2 style="margin-top:0">Sign in</h2>
   <p class="muted">Use the username and password Coach Kaiti gave you.</p>
   <input id="em" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
@@ -164,7 +164,7 @@ function nameView(){
 
 // ---------- ATHLETE ----------
 function home(){
-  stack=[home];setHeader('Bulldogs Training',false);foot();
+  stack=[home];setHeader('Bulldog Strength',false);foot();
   const last=DONE[0];
   app.innerHTML=`<div class="muted" style="margin:0 2px 12px">Hi ${esc(PROFILE.full_name.split(' ')[0])}${last?` · last workout ${new Date(last.completed_at).toLocaleDateString()}`:''}</div>`+
   (()=>{const coach=PROFILE.role==='coach';const list=coach?DATA.programs:DATA.programs.filter(canSee);
@@ -252,6 +252,13 @@ function workoutView(pid,wid){
     el.querySelectorAll('tr[data-si]').forEach(tr=>{
       tr.querySelector('.sbtn').onclick=async(ev)=>{
         ev.stopPropagation();const btn=ev.currentTarget;
+        if(btn.classList.contains('done')){
+          btn.disabled=true;const lid=btn.dataset.lid;
+          const {error}=lid?await sb.from('set_logs').delete().eq('id',lid):{error:null};
+          btn.disabled=false;
+          if(error){toast('Could not undo. Check your connection.');return}
+          LOGS=LOGS.filter(l=>String(l.id)!==String(lid));btn.classList.remove('done');delete btn.dataset.lid;return;
+        }
         const [bi,ei]=el.id.slice(1).split('_').map(Number);const e=w.blocks[bi].ex[ei];const si=+tr.dataset.si;const s=e.sets[si];
         const wt=tr.querySelector('.w');const rp=tr.querySelector('.r');
         const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:(e.iv?e.iv.reps:null)};
@@ -259,7 +266,7 @@ function workoutView(pid,wid){
         const {data,error}=await sb.from('set_logs').insert(row).select().single();
         btn.disabled=false;
         if(error){toast('Could not save. Check your connection.');return}
-        LOGS.unshift(data);btn.classList.add('done');
+        LOGS.unshift(data);btn.classList.add('done');btn.dataset.lid=data.id;
         if(wt){const nxt=tr.nextElementSibling&&tr.nextElementSibling.querySelector('.w');if(nxt&&nxt.value==='')nxt.value=wt.value}
       };
     });
