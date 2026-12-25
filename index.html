@@ -212,9 +212,10 @@ function vidHtml(key,big){
   return '';
 }
 let SESSION={};
+function mmss(x){x=+x||0;const m=Math.floor(x/60),s=x%60;return m?m+':'+String(s).padStart(2,'0'):':'+String(s).padStart(2,'0')}
 const BCOL={A:['#1f8a4c','#eaf6ef'],B:['#1f63b8','#e9f0fa'],C:['#d9731a','#fdf1e6'],D:['#7a3fb0','#f3ecfa'],E:['#0f8a8a','#e6f5f5'],F:['#c2306f','#fbe9f1'],G:['#8a6d1f','#f7f2e3'],H:['#3d4f9e','#eceef8']};
 function blockLetter(n){const m=String(n||'').match(/^\s*(?:block|superset|circuit)\s+([A-H])\b/i);return m?m[1].toUpperCase():''}
-function blockColor(n,i){const L=blockLetter(n);if(L)return BCOL[L];const t=String(n||'').toLowerCase();if(/shoulder/.test(t))return BCOL.C;if(/body ?weight|strength/.test(t))return BCOL.D;if(/core|finisher/.test(t))return BCOL.F;return ['#6b6b6b','#f2f1f1']}
+function blockColor(n,i){const L=blockLetter(n);if(L)return BCOL[L];const t=String(n||'').toLowerCase();if(/shoulder/.test(t))return BCOL.C;if(/body ?weight|strength/.test(t))return BCOL.D;if(/core|finisher/.test(t))return BCOL.F;if(/conditioning/.test(t))return ['#b3261e','#fdeceb'];return ['#6b6b6b','#f2f1f1']}
 function workoutView(pid,wid){
   const p=DATA.programs.find(x=>x.id===pid);const w=p.workouts.find(x=>x.id===wid);
   setHeader(`W${w.week} D${w.day} · ${w.name}`,true);
@@ -224,17 +225,17 @@ function workoutView(pid,wid){
   if(w.intro) h+=`<div class="card"><div style="font-weight:600;margin-bottom:8px">Coach intro</div><div class="vid wide"><video src="${w.intro}" controls playsinline preload="none" poster="${w.introImg||''}"></video></div></div>`;
   w.blocks.forEach((b,bi)=>{
     const col=blockColor(b.name,bi);const L=blockLetter(b.name);const multi=b.ex.length>1;
-    h+=!b.name?`<div style="margin:14px 0">`:`<div class="sset" style="--c:${col[0]};--t:${col[1]}"><div class="block"><span class="lab">${esc(b.name)}</span><span>${[multi?(L?'Superset':'Circuit'):'',b.rounds>1?b.rounds+' rounds':'',b.rest?(b.rest>=60?(b.rest/60)+' min':b.rest+' sec')+' rest':''].filter(Boolean).join(' · ')}</span></div>`;
+    h+=!b.name?`<div style="margin:14px 0">`:`<div class="sset" style="--c:${col[0]};--t:${col[1]}"><div class="block"><span class="lab">${esc(b.name)}</span><span>${/conditioning/i.test(b.name)?[b.rounds>1?b.rounds+' sets':'',b.rest&&b.rounds>1?mmss(b.rest)+' rest between sets':''].filter(Boolean).join(' · '):[multi?(L?'Superset':'Circuit'):'',b.rounds>1?b.rounds+' rounds':'',b.rest?(b.rest>=60?(b.rest/60)+' min':b.rest+' sec')+' rest':''].filter(Boolean).join(' · ')}</span></div>`;
     if(!b.name&&b.rounds>1)h+=`<div class="block">${b.rounds} rounds</div>`;
     b.ex.forEach((e,ei)=>{
       const id=`e${bi}_${ei}`;const ex=EX[e.key]||{};
       const tgt=e.sets[0]&&e.sets[0].u==='reps'?e.sets[0].v:null;
-      const sg=(tgt!=null||e.w)?suggest(e.key,tgt,e.w):null;
+      const sg=!e.iv&&(tgt!=null||e.w)?suggest(e.key,tgt,e.w):null;
       const loaded=!!ex.start||!!e.w||LOGS.some(l=>l.exercise_key===e.key&&l.weight!=null);
-      h+=`<div class="ex" id="${id}" data-k="${esc(e.key)}"><div class="exh">${L?`<span class="badge">${L}${multi?ei+1:''}</span>`:''}<div style="flex:1"><div class="n">${esc(e.name)}</div><div class="p">${rx(e.sets)}${e.rest?` · rest ${e.rest>=60?(e.rest/60)+' min':e.rest+' sec'}`:''}</div>${sg?`<span class="chip">${esc(sg.txt)}</span>`:''}</div><span class="muted">▸</span></div>
-      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${ex.cue?`<div class="cue">${esc(ex.cue)}</div>`:''}
-      <table class="sets"><tr><th>Set</th><th>Target</th>${loaded?'<th>Weight</th>':''}<th>${e.sets[0]&&e.sets[0].u!=='reps'?'Done':'Reps'}</th><th></th></tr>
-      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${rx([s])}${e.uni?' ea':''}</td>${loaded?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}<td>${s.u==='reps'?`<input inputmode="numeric" class="r" value="${s.v}">`:''}</td><td><button class="sbtn">✓</button></td></tr>`).join('')}
+      h+=`<div class="ex" id="${id}" data-k="${esc(e.key)}"><div class="exh">${L?`<span class="badge">${L}${multi?ei+1:''}</span>`:''}<div style="flex:1"><div class="n">${esc(e.name)}</div><div class="p">${e.iv?`${e.iv.sets} set${e.iv.sets>1?'s':''}${e.iv.setRest&&e.iv.sets>1?` · ${mmss(e.iv.setRest)} rest between`:''}`:rx(e.sets)}${e.rest?` · rest ${e.rest>=60?(e.rest/60)+' min':e.rest+' sec'}`:''}</div>${sg?`<span class="chip">${esc(sg.txt)}</span>`:''}</div><span class="muted">▸</span></div>
+      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${e.desc?`<div class="cue">${esc(e.desc)}</div>`:''}${ex.cue&&!e.iv?`<div class="cue">${esc(ex.cue)}</div>`:''}
+      <table class="sets"><tr><th>Set</th><th>Target</th>${loaded&&!e.iv?'<th>Weight</th>':''}${e.iv?'':`<th>${e.sets[0]&&e.sets[0].u!=='reps'?'Done':'Reps'}</th>`}<th></th></tr>
+      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${e.iv?`${e.iv.reps} x ${mmss(e.iv.work)}${e.iv.rest?' / '+mmss(e.iv.rest):''}`:rx([s])+(e.uni?' ea':'')}</td>${loaded&&!e.iv?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}${e.iv?'':`<td>${s.u==='reps'?`<input inputmode="numeric" class="r" value="${s.v}">`:''}</td>`}<td><button class="sbtn">✓</button></td></tr>`).join('')}
       </table></div></div>`;
     });
     h+='</div>';
@@ -253,7 +254,7 @@ function workoutView(pid,wid){
         ev.stopPropagation();const btn=ev.currentTarget;
         const [bi,ei]=el.id.slice(1).split('_').map(Number);const e=w.blocks[bi].ex[ei];const si=+tr.dataset.si;const s=e.sets[si];
         const wt=tr.querySelector('.w');const rp=tr.querySelector('.r');
-        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:null};
+        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:(e.iv?e.iv.reps:null)};
         btn.disabled=true;
         const {data,error}=await sb.from('set_logs').insert(row).select().single();
         btn.disabled=false;
