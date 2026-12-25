@@ -250,6 +250,9 @@ function workoutView(pid,wid){
       if(open) el.scrollIntoView({behavior:'smooth',block:'start'});
     };
     el.querySelectorAll('tr[data-si]').forEach(tr=>{
+      {const [bi0,ei0]=el.id.slice(1).split('_').map(Number);const e0=w.blocks[bi0].ex[ei0];const td=todayStr();
+       const hit=LOGS.find(l=>l.workout_id===wid&&l.exercise_key===e0.key&&l.set_index===+tr.dataset.si&&String(l.logged_at).slice(0,10)===new Date().toISOString().slice(0,10));
+       if(hit){const b0=tr.querySelector('.sbtn');b0.classList.add('done');b0.dataset.lid=hit.id;const wt0=tr.querySelector('.w');if(wt0&&hit.weight!=null)wt0.value=hit.weight;const rp0=tr.querySelector('.r');if(rp0&&hit.reps!=null)rp0.value=hit.reps}}
       tr.querySelector('.sbtn').onclick=async(ev)=>{
         ev.stopPropagation();const btn=ev.currentTarget;
         if(btn.classList.contains('done')){
