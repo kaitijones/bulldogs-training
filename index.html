@@ -118,15 +118,24 @@ sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!ME)start()});
 function loginView(){
   setHeader('Bulldogs Training');foot();
   app.innerHTML=`<div class="card"><h2 style="margin-top:0">Sign in</h2>
-  <p class="muted">Enter the email your coach added. We'll send you a sign-in link.</p>
+  <p class="muted">Use the email and password Coach Kaiti gave you.</p>
   <input id="em" type="email" placeholder="you@email.com" autocomplete="email">
-  <button class="btn" id="go">Send sign-in link</button><p id="msg" class="muted"></p></div>`;
+  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin:0 0 12px">
+  <button class="btn" id="go">Sign in</button>
+  <p style="text-align:center;margin:14px 0 0"><a href="#" id="link" style="color:var(--m);font-size:14px">Email me a sign-in link instead</a></p>
+  <p id="msg" class="muted"></p></div>`;
   $('#go').onclick=async()=>{
-    const email=$('#em').value.trim();if(!email)return;
+    const email=$('#em').value.trim(),password=$('#pw').value;if(!email||!password)return;
     $('#go').disabled=true;
-    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
-    $('#msg').textContent=error?"That email isn't on the team list yet. Ask Coach Kaiti to add you.":'Check your email and tap the link to sign in.';
+    const {error}=await sb.auth.signInWithPassword({email,password});
     $('#go').disabled=false;
+    if(error){$('#msg').textContent="That email and password didn't match. Check with Coach Kaiti.";return}
+    location.reload();
+  };
+  $('#link').onclick=async(ev)=>{
+    ev.preventDefault();const email=$('#em').value.trim();if(!email){$('#msg').textContent='Type your email first.';return}
+    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
+    $('#msg').textContent=error?"Couldn't send a link to that email. Ask Coach Kaiti to add you.":'Check your email and tap the link to sign in.';
   };
 }
 function nameView(){
