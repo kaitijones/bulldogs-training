@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5D1725">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bulldogs">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Bulldogs Training</title>
+<style>
+:root{--m:#5D1725;--m2:#7a2234;--bg:#f6f4f4;--card:#fff;--ink:#1c1c1c;--mut:#6b6b6b;--line:#e7e2e2;--ok:#1f8a4c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:5;background:var(--m);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font-size:14px}
+main{max-width:720px;margin:0 auto;padding:16px 14px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.muted{color:var(--mut);font-size:14px}
+.btn{display:block;width:100%;background:var(--m);color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600}
+.btn.sec{background:#fff;color:var(--m);border:1.5px solid var(--m)}
+.btn:disabled{opacity:.5}
+input[type=email],input[type=text]{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin:8px 0 12px}
+.row{display:flex;align-items:center;gap:10px}
+.prog{cursor:pointer}
+.prog h3{margin:0 0 4px;font-size:17px}
+.weeks{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.weeks button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-size:14px}
+.weeks button.on{background:var(--m);color:#fff;border-color:var(--m)}
+.wk{display:flex;align-items:center;gap:12px;cursor:pointer}
+.wk .day{width:44px;height:44px;border-radius:10px;background:#f1e9ea;color:var(--m);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:0 0 auto}
+.wk .day b{font-size:16px}
+.wk h4{margin:0;font-size:16px}
+.check{margin-left:auto;color:var(--ok);font-weight:700;font-size:20px}
+.block{margin:18px 0 8px;font-weight:700;color:var(--m);font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.ex{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.exh{padding:12px 14px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.exh .n{font-weight:600;font-size:15px}
+.exh .p{font-size:13px;color:var(--mut);margin-top:2px}
+.chip{display:inline-block;background:#f1e9ea;color:var(--m);border-radius:20px;padding:3px 9px;font-size:12px;font-weight:600;margin-top:5px}
+.exb{padding:0 14px 14px;display:none}
+.ex.open .exb{display:block}
+.vid{position:relative;width:100%;aspect-ratio:9/16;max-height:52vh;background:#000;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.vid.wide{aspect-ratio:16/9}
+.vid iframe,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+.cue{white-space:pre-line;font-size:14px;color:#333;margin:6px 0 12px}
+table.sets{width:100%;border-collapse:collapse}
+table.sets td,table.sets th{padding:6px 4px;text-align:center;font-size:14px}
+table.sets th{color:var(--mut);font-weight:500;font-size:12px}
+table.sets input{width:70px;padding:9px 6px;border:1px solid var(--line);border-radius:8px;font-size:16px;text-align:center}
+.done{background:var(--ok)!important;color:#fff!important;border-color:var(--ok)!important}
+.sbtn{border:1px solid var(--line);background:#fff;border-radius:8px;width:42px;height:38px;font-size:16px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(env(safe-area-inset-bottom) + 12px)}
+.foot .btn{max-width:720px;margin:0 auto}
+.desc{white-space:pre-line;font-size:14px;color:#333}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl td,.tbl th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+.tbl tr.click{cursor:pointer}
+.pill{display:inline-block;border-radius:20px;padding:2px 8px;font-size:12px;font-weight:600}
+.pill.g{background:#e3f4ea;color:var(--ok)}.pill.r{background:#fbe9e9;color:#b3261e}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:20;display:none}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><button id="back" class="hidden">‹ Back</button><h1 id="title">Bulldogs Training</h1><button id="menu" class="hidden">Coach</button></header>
+<main id="app"><div class="card muted">Loading…</div></main>
+<div id="foot" class="foot hidden"></div>
+<div id="toast" class="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+const app = $('#app');
+let DATA = null, EX = null, ME = null, PROFILE = null, LOGS = [], DONE = [], stack = [];
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function setHeader(t,back){$('#title').textContent=t;$('#back').classList.toggle('hidden',!back);}
+function foot(html){const f=$('#foot');if(!html){f.classList.add('hidden');f.innerHTML='';return}f.innerHTML=html;f.classList.remove('hidden')}
+$('#back').onclick=()=>{stack.pop();const fn=stack.pop();fn?fn():home()};
+function go(fn){stack.push(fn);fn()}
+
+async function loadData(){
+  const {data,error}=await sb.from('app_data').select('key,value');
+  if(error){app.innerHTML='<div class="card">Could not load workouts. Check your connection and reload.</div>';throw error}
+  const m={};(data||[]).forEach(r=>m[r.key]=r.value);DATA=m.programs||{programs:[]};EX=m.exercises||{};
+}
+async function loadMine(){
+  const uid=ME.id;
+  const [l,c]=await Promise.all([
+    sb.from('set_logs').select('*').eq('user_id',uid).order('logged_at',{ascending:false}).limit(5000),
+    sb.from('completions').select('*').eq('user_id',uid).order('completed_at',{ascending:false})
+  ]);
+  LOGS=l.data||[];DONE=c.data||[];
+}
+
+// ---------- AUTH ----------
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session) return loginView();
+  await loadData();
+  ME=session.user;
+  let {data:prof}=await sb.from('profiles').select('*').eq('id',ME.id).maybeSingle();
+  if(!prof){await sb.from('profiles').insert({id:ME.id,full_name:null});prof={id:ME.id,role:'athlete'}}
+  PROFILE=prof;
+  if(!PROFILE.full_name) return nameView();
+  await loadMine();
+  $('#menu').classList.toggle('hidden',PROFILE.role!=='coach');
+  if(!DATA.programs.length) return PROFILE.role==='coach'?go(importView):(setHeader('Bulldogs Training'),app.innerHTML='<div class="card">No workouts posted yet. Check back soon.</div>');
+  home();
+}
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!ME)start()});
+const LOGIN_DOMAIN='bulldogs.example.com'; // usernames become username@bulldogs.example.com
+function toEmail(u){u=u.trim().toLowerCase().replace(/\s+/g,'');return u.includes('@')?u:u+'@'+LOGIN_DOMAIN}
+function loginView(){
+  setHeader('Bulldogs Training');foot();
+  app.innerHTML=`<div class="card"><h2 style="margin-top:0">Sign in</h2>
+  <p class="muted">Use the username and password Coach Kaiti gave you.</p>
+  <input id="em" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin:0 0 12px">
+  <button class="btn" id="go">Sign in</button>
+  <p id="msg" class="muted"></p></div>`;
+  const submit=async()=>{
+    const u=$('#em').value,password=$('#pw').value;if(!u.trim()||!password)return;
+    $('#go').disabled=true;
+    const {error}=await sb.auth.signInWithPassword({email:toEmail(u),password});
+    $('#go').disabled=false;
+    if(error){$('#msg').textContent="That username and password didn't match. Check with Coach Kaiti.";return}
+    location.reload();
+  };
+  $('#go').onclick=submit;$('#pw').onkeydown=e=>{if(e.key==='Enter')submit()};
+}
+function nameView(){
+  setHeader('Welcome');
+  app.innerHTML=`<div class="card"><h2 style="margin-top:0">What's your name?</h2>
+  <input id="nm" type="text" placeholder="First and last name"><button class="btn" id="sv">Continue</button></div>`;
+  $('#sv').onclick=async()=>{const n=$('#nm').value.trim();if(!n)return;await sb.from('profiles').update({full_name:n}).eq('id',ME.id);PROFILE.full_name=n;start()};
+}
+
+// ---------- ATHLETE ----------
+function home(){
+  stack=[home];setHeader('Bulldogs Training',false);foot();
+  const last=DONE[0];
+  app.innerHTML=`<div class="muted" style="margin:0 2px 12px">Hi ${esc(PROFILE.full_name.split(' ')[0])}${last?` · last workout ${new Date(last.completed_at).toLocaleDateString()}`:''}</div>`+
+  DATA.programs.map(p=>{const n=p.workouts.length;const d=new Set(DONE.filter(c=>c.program_id===p.id).map(c=>c.workout_id)).size;
+    return `<div class="card prog" data-p="${p.id}"><h3>${esc(p.name)}</h3><div class="muted">${p.weeks} weeks · ${n} workouts${d?` · ${d} done`:''}</div></div>`}).join('')+
+  `<button class="btn sec" id="out" style="margin-top:20px">Sign out</button>`;
+  app.querySelectorAll('.prog').forEach(e=>e.onclick=()=>go(()=>programView(e.dataset.p)));
+  $('#out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+}
+let curWeek={};
+function programView(pid){
+  const p=DATA.programs.find(x=>x.id===pid);setHeader(p.name,true);foot();
+  const weeks=[...new Set(p.workouts.map(w=>w.week))].sort((a,b)=>a-b);
+  const doneIds=new Set(DONE.filter(c=>c.program_id===pid).map(c=>c.workout_id));
+  if(!curWeek[pid]){const firstOpen=p.workouts.find(w=>!doneIds.has(w.id));curWeek[pid]=firstOpen?firstOpen.week:weeks[0]}
+  const wk=curWeek[pid];
+  app.innerHTML=`<div class="weeks">${weeks.map(w=>`<button class="${w===wk?'on':''}" data-w="${w}">Week ${w}</button>`).join('')}</div>`+
+    p.workouts.filter(w=>w.week===wk).sort((a,b)=>a.day-b.day).map(w=>`<div class="card wk" data-w="${w.id}"><div class="day">DAY<b>${w.day}</b></div><div><h4>${esc(w.name)}</h4><div class="muted">${w.dur?w.dur+' min':''}</div></div>${doneIds.has(w.id)?'<span class="check">✓</span>':''}</div>`).join('');
+  app.querySelectorAll('.weeks button').forEach(b=>b.onclick=()=>{curWeek[pid]=+b.dataset.w;stack.pop();go(()=>programView(pid))});
+  app.querySelectorAll('.wk').forEach(e=>e.onclick=()=>go(()=>workoutView(pid,e.dataset.w)));
+  setTimeout(()=>{const on=app.querySelector('.weeks .on');on&&on.scrollIntoView({inline:'center',block:'nearest'})},50);
+}
+function rx(sets){
+  const f=s=>s.u==='sec'?(s.v>=60?Math.round(s.v/60)+' min':':'+String(s.v).padStart(2,'0')):s.u==='min'?s.v+' min':s.u==='meters'?s.v+'m':(s.mode==='range'&&s.max?s.v+'-'+s.max:s.v)+(s.mode==='minimum'?'+':'');
+  const a=sets.map(f);return a.every(x=>x===a[0])?(a.length>1?a.length+' x '+a[0]:a[0]):a.join(', ');
+}
+function suggest(key,target,pw){
+  const ex=EX[key]||{};const inc=ex.inc||5;
+  const hist=LOGS.filter(l=>l.exercise_key===key&&l.weight!=null);
+  if(!hist.length){if(pw)return {txt:`Suggested ${Math.max(5,pw-5)}-${pw+5}#`,w:null};return ex.start?{txt:`Suggested ${ex.start[0]}-${ex.start[1]}#`,w:null}:null}
+  const lastTime=hist[0].logged_at.slice(0,10),lastWid=hist[0].workout_id;
+  const sess=hist.filter(l=>l.workout_id===lastWid&&l.logged_at.slice(0,10)===lastTime);
+  const w=Math.max(...sess.map(l=>+l.weight));
+  const hitAll=sess.every(l=>(l.reps??0)>=(parseInt(l.target)||0));
+  const low=sess.some(l=>(l.reps??0)<(parseInt(l.target)||0)-2);
+  let nw=w,why='same as last time';
+  if(hitAll){nw=w+inc;why=`+${inc} from last time`}else if(low){nw=Math.max(0,w-inc);why=`-${inc}, own every rep`}
+  return {txt:`Try ${nw}# (${why})`,w:nw};
+}
+function vidHtml(key,big){
+  const ex=EX[key]||{};
+  if(ex.yt) return `<div class="vid${big?' wide':''}"><iframe src="https://www.youtube-nocookie.com/embed/${ex.yt}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${ex.yt}&rel=0&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+  if(ex.mp4) return `<div class="vid${big?' wide':''}"><video src="${ex.mp4}" autoplay muted loop playsinline controls></video></div>`;
+  return '';
+}
+let SESSION={};
+function workoutView(pid,wid){
+  const p=DATA.programs.find(x=>x.id===pid);const w=p.workouts.find(x=>x.id===wid);
+  setHeader(`W${w.week} D${w.day} · ${w.name}`,true);
+  SESSION={pid,wid,name:w.name};
+  let h='';
+  if(w.desc) h+=`<div class="card desc">${esc(w.desc)}</div>`;
+  if(w.intro) h+=`<div class="card"><div style="font-weight:600;margin-bottom:8px">Coach intro</div><div class="vid wide"><video src="${w.intro}" controls playsinline preload="none" poster="${w.introImg||''}"></video></div></div>`;
+  w.blocks.forEach((b,bi)=>{
+    if(b.name) h+=`<div class="block">${esc(b.name)}${b.rounds>1?` · ${b.rounds} rounds`:''}${b.rest?` · ${b.rest>=60?(b.rest/60)+' min':b.rest+' sec'} rest`:''}</div>`;
+    else h+=`<div style="height:10px"></div>`;
+    b.ex.forEach((e,ei)=>{
+      const id=`e${bi}_${ei}`;const ex=EX[e.key]||{};
+      const tgt=e.sets[0]&&e.sets[0].u==='reps'?e.sets[0].v:null;
+      const sg=(tgt!=null||e.w)?suggest(e.key,tgt,e.w):null;
+      const loaded=!!ex.start||!!e.w||LOGS.some(l=>l.exercise_key===e.key&&l.weight!=null);
+      h+=`<div class="ex" id="${id}" data-k="${esc(e.key)}"><div class="exh"><div style="flex:1"><div class="n">${esc(e.name)}</div><div class="p">${rx(e.sets)}${e.rest?` · rest ${e.rest>=60?(e.rest/60)+' min':e.rest+' sec'}`:''}</div>${sg?`<span class="chip">${esc(sg.txt)}</span>`:''}</div><span class="muted">▸</span></div>
+      <div class="exb">${(ex.yt||ex.mp4)?'<div class="vslot"></div>':''}${ex.cue?`<div class="cue">${esc(ex.cue)}</div>`:''}
+      <table class="sets"><tr><th>Set</th><th>Target</th>${loaded?'<th>Weight</th>':''}<th>${e.sets[0]&&e.sets[0].u!=='reps'?'Done':'Reps'}</th><th></th></tr>
+      ${e.sets.map((s,si)=>`<tr data-si="${si}"><td>${si+1}</td><td>${rx([s])}${e.uni?' ea':''}</td>${loaded?`<td><input inputmode="decimal" class="w" value="${sg&&sg.w!=null?sg.w:''}" placeholder="lbs"></td>`:''}<td>${s.u==='reps'?`<input inputmode="numeric" class="r" value="${s.v}">`:''}</td><td><button class="sbtn">✓</button></td></tr>`).join('')}
+      </table></div></div>`;
+    });
+  });
+  app.innerHTML=h;
+  app.querySelectorAll('.ex').forEach(el=>{
+    el.querySelector('.exh').onclick=()=>{
+      const open=!el.classList.contains('open');
+      app.querySelectorAll('.ex.open').forEach(o=>{if(o!==el){o.classList.remove('open');const v=o.querySelector('.vslot');v&&(v.innerHTML='')}});
+      el.classList.toggle('open',open);const v=el.querySelector('.vslot');
+      if(v) v.innerHTML=open?vidHtml(el.dataset.k):'';
+      if(open) el.scrollIntoView({behavior:'smooth',block:'start'});
+    };
+    el.querySelectorAll('tr[data-si]').forEach(tr=>{
+      tr.querySelector('.sbtn').onclick=async(ev)=>{
+        ev.stopPropagation();const btn=ev.currentTarget;
+        const [bi,ei]=el.id.slice(1).split('_').map(Number);const e=w.blocks[bi].ex[ei];const si=+tr.dataset.si;const s=e.sets[si];
+        const wt=tr.querySelector('.w');const rp=tr.querySelector('.r');
+        const row={program_id:pid,workout_id:wid,exercise_key:e.key,exercise_name:e.name,set_index:si,target:String(s.v),weight:wt&&wt.value!==''?+wt.value:null,reps:rp&&rp.value!==''?+rp.value:null};
+        btn.disabled=true;
+        const {data,error}=await sb.from('set_logs').insert(row).select().single();
+        btn.disabled=false;
+        if(error){toast('Could not save. Check your connection.');return}
+        LOGS.unshift(data);btn.classList.add('done');
+        if(wt){const nxt=tr.nextElementSibling&&tr.nextElementSibling.querySelector('.w');if(nxt&&nxt.value==='')nxt.value=wt.value}
+      };
+    });
+  });
+  const already=DONE.some(c=>c.program_id===pid&&c.workout_id===wid);
+  foot(`<button class="btn" id="fin">${already?'Completed ✓  (tap to log again)':'Finish workout'}</button>`);
+  $('#fin').onclick=async()=>{
+    $('#fin').disabled=true;
+    const {data,error}=await sb.from('completions').insert({program_id:pid,workout_id:wid,workout_name:`W${w.week} D${w.day} ${w.name}`}).select().single();
+    if(error){toast('Could not save. Try again.');$('#fin').disabled=false;return}
+    DONE.unshift(data);toast('Workout saved. Nice work!');stack.pop();const fn=stack.pop();fn?go(fn):home();
+  };
+}
+
+// ---------- COACH ----------
+$('#menu').onclick=()=>go(coachView);
+async function coachView(){
+  setHeader('Coach Dashboard',true);foot();app.innerHTML='<div class="card muted">Loading…</div>';
+  const [{data:profs},{data:comps}]=await Promise.all([sb.from('profiles').select('*').order('full_name'),sb.from('completions').select('*').order('completed_at',{ascending:false}).limit(5000)]);
+  const wkAgo=Date.now()-7*864e5;
+  const rows=(profs||[]).filter(p=>p.role==='athlete').map(p=>{const c=(comps||[]).filter(x=>x.user_id===p.id);const wk=c.filter(x=>new Date(x.completed_at)>wkAgo).length;return {p,c,wk,last:c[0]}});
+  app.innerHTML=`<div class="card"><div class="muted">Athletes: ${rows.length} · Workouts logged this week: ${rows.reduce((a,r)=>a+r.wk,0)}</div></div>
+  <div class="card" style="padding:4px 10px"><table class="tbl"><tr><th>Athlete</th><th>This week</th><th>Total</th><th>Last workout</th></tr>
+  ${rows.map(r=>`<tr class="click" data-u="${r.p.id}"><td><b>${esc(r.p.full_name||'(no name yet)')}</b></td><td><span class="pill ${r.wk?'g':'r'}">${r.wk}</span></td><td>${r.c.length}</td><td class="muted">${r.last?new Date(r.last.completed_at).toLocaleDateString()+'<br>'+esc(r.last.workout_name||''):'—'}</td></tr>`).join('')}
+  </table></div><p class="muted">Add athletes in Supabase: Authentication › Users › Add user › Create new user (username@bulldogs.example.com).</p><button class="btn sec" id="imp">Update workouts</button>`;
+  $('#imp').onclick=()=>go(importView);
+  app.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>go(()=>athleteView(tr.dataset.u)));
+}
+async function athleteView(uid){
+  app.innerHTML='<div class="card muted">Loading…</div>';
+  const [{data:p},{data:comps},{data:logs}]=await Promise.all([sb.from('profiles').select('*').eq('id',uid).single(),sb.from('completions').select('*').eq('user_id',uid).order('completed_at',{ascending:false}),sb.from('set_logs').select('*').eq('user_id',uid).order('logged_at',{ascending:false}).limit(5000)]);
+  setHeader(p.full_name||'Athlete',true);
+  const byW={};(logs||[]).forEach(l=>{const k=l.logged_at.slice(0,10)+'|'+l.workout_id;(byW[k]=byW[k]||[]).push(l)});
+  const byEx={};(logs||[]).forEach(l=>{(byEx[l.exercise_name||l.exercise_key]=byEx[l.exercise_name||l.exercise_key]||[]).push(l)});
+  let h=`<div class="card"><b>${(comps||[]).length}</b> workouts completed${comps&&comps[0]?` · last on ${new Date(comps[0].completed_at).toLocaleDateString()}`:''}</div>`;
+  h+=`<div class="block">Completed workouts</div><div class="card" style="padding:4px 10px"><table class="tbl">${(comps||[]).map(c=>{const k=c.completed_at.slice(0,10)+'|'+c.workout_id;const sets=byW[k]||[];
+    return `<tr><td>${new Date(c.completed_at).toLocaleDateString()}</td><td><b>${esc(c.workout_name||c.workout_id)}</b><div class="muted">${summarize(sets)}</div></td></tr>`}).join('')||'<tr><td class="muted">No workouts yet</td></tr>'}</table></div>`;
+  h+=`<div class="block">Weights by exercise</div><div class="card" style="padding:4px 10px"><table class="tbl">${Object.entries(byEx).filter(([n,a])=>a.some(l=>l.weight!=null)).map(([n,a])=>{const days={};a.forEach(l=>{const d=l.logged_at.slice(0,10);(days[d]=days[d]||[]).push(l)});
+    return `<tr><td><b>${esc(n)}</b><div class="muted">${Object.entries(days).slice(0,6).map(([d,s])=>`${d.slice(5)}: ${s.sort((x,y)=>x.set_index-y.set_index).map(l=>(l.weight??'BW')+'x'+(l.reps??'-')).join(', ')}`).join('<br>')}</div></td></tr>`}).join('')||'<tr><td class="muted">No weights logged yet</td></tr>'}</table></div>`;
+  app.innerHTML=h;
+}
+function importView(){
+  setHeader('Update workouts',true);foot();
+  app.innerHTML=`<div class="card"><p>Choose the <b>bulldogs-data.json</b> file to load or update the programs athletes see.</p><input type="file" id="f" accept=".json,application/json"><p id="m" class="muted"></p></div>`;
+  $('#f').onchange=async ev=>{
+    const file=ev.target.files[0];if(!file)return;$('#m').textContent='Uploading…';
+    try{const j=JSON.parse(await file.text());if(!j.programs||!j.exercises)throw new Error('wrong file');
+      const {error}=await sb.from('app_data').upsert([{key:'programs',value:j.programs,updated_at:new Date().toISOString()},{key:'exercises',value:j.exercises,updated_at:new Date().toISOString()}]);
+      if(error)throw error;await loadData();$('#m').textContent='Done! '+DATA.programs.length+' programs loaded.';
+    }catch(e){$('#m').textContent='Could not load that file: '+(e.message||e)}
+  };
+}
+function summarize(sets){const by={};sets.forEach(l=>{(by[l.exercise_name]=by[l.exercise_name]||[]).push(l)});
+  return Object.entries(by).map(([n,a])=>`${esc(n)}: ${a.sort((x,y)=>x.set_index-y.set_index).map(l=>l.weight!=null?l.weight+'x'+(l.reps??'-'):(l.reps??'✓')).join(', ')}`).join('<br>')}
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+start();
+</script>
+</body>
+</html>
