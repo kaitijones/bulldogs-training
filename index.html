@@ -115,28 +115,25 @@ async function start(){
   home();
 }
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!ME)start()});
+const LOGIN_DOMAIN='bulldogs.example.com'; // usernames become username@bulldogs.example.com
+function toEmail(u){u=u.trim().toLowerCase().replace(/\s+/g,'');return u.includes('@')?u:u+'@'+LOGIN_DOMAIN}
 function loginView(){
   setHeader('Bulldogs Training');foot();
   app.innerHTML=`<div class="card"><h2 style="margin-top:0">Sign in</h2>
-  <p class="muted">Use the email and password Coach Kaiti gave you.</p>
-  <input id="em" type="email" placeholder="you@email.com" autocomplete="email">
+  <p class="muted">Use the username and password Coach Kaiti gave you.</p>
+  <input id="em" type="text" placeholder="Username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
   <input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin:0 0 12px">
   <button class="btn" id="go">Sign in</button>
-  <p style="text-align:center;margin:14px 0 0"><a href="#" id="link" style="color:var(--m);font-size:14px">Email me a sign-in link instead</a></p>
   <p id="msg" class="muted"></p></div>`;
-  $('#go').onclick=async()=>{
-    const email=$('#em').value.trim(),password=$('#pw').value;if(!email||!password)return;
+  const submit=async()=>{
+    const u=$('#em').value,password=$('#pw').value;if(!u.trim()||!password)return;
     $('#go').disabled=true;
-    const {error}=await sb.auth.signInWithPassword({email,password});
+    const {error}=await sb.auth.signInWithPassword({email:toEmail(u),password});
     $('#go').disabled=false;
-    if(error){$('#msg').textContent="That email and password didn't match. Check with Coach Kaiti.";return}
+    if(error){$('#msg').textContent="That username and password didn't match. Check with Coach Kaiti.";return}
     location.reload();
   };
-  $('#link').onclick=async(ev)=>{
-    ev.preventDefault();const email=$('#em').value.trim();if(!email){$('#msg').textContent='Type your email first.';return}
-    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:location.href.split('#')[0]}});
-    $('#msg').textContent=error?"Couldn't send a link to that email. Ask Coach Kaiti to add you.":'Check your email and tap the link to sign in.';
-  };
+  $('#go').onclick=submit;$('#pw').onkeydown=e=>{if(e.key==='Enter')submit()};
 }
 function nameView(){
   setHeader('Welcome');
@@ -259,7 +256,7 @@ async function coachView(){
   app.innerHTML=`<div class="card"><div class="muted">Athletes: ${rows.length} · Workouts logged this week: ${rows.reduce((a,r)=>a+r.wk,0)}</div></div>
   <div class="card" style="padding:4px 10px"><table class="tbl"><tr><th>Athlete</th><th>This week</th><th>Total</th><th>Last workout</th></tr>
   ${rows.map(r=>`<tr class="click" data-u="${r.p.id}"><td><b>${esc(r.p.full_name||'(no name yet)')}</b></td><td><span class="pill ${r.wk?'g':'r'}">${r.wk}</span></td><td>${r.c.length}</td><td class="muted">${r.last?new Date(r.last.completed_at).toLocaleDateString()+'<br>'+esc(r.last.workout_name||''):'—'}</td></tr>`).join('')}
-  </table></div><p class="muted">Add athletes in Supabase: Authentication › Users › Invite user.</p><button class="btn sec" id="imp">Update workouts</button>`;
+  </table></div><p class="muted">Add athletes in Supabase: Authentication › Users › Add user › Create new user (username@bulldogs.example.com).</p><button class="btn sec" id="imp">Update workouts</button>`;
   $('#imp').onclick=()=>go(importView);
   app.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>go(()=>athleteView(tr.dataset.u)));
 }
